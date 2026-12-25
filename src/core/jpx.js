@@ -1399,10 +1399,23 @@ var JpxImage = (function JpxImageClosure() {
       }
       var tile0 = transformedTiles[0];
       var isSigned = components[0].isSigned;
+      // >16-bit components (e.g. 24-bit scientific data) need a wider
+      // buffer, or values get silently truncated mod 65536.
+      var maxPrecision = 0;
+      for (var precisionIndex = 0; precisionIndex < componentsCount; precisionIndex++) {
+        if (components[precisionIndex].precision > maxPrecision) {
+          maxPrecision = components[precisionIndex].precision;
+        }
+      }
+      var needsWideOutput = !tile.codingStyleDefaultParameters.multipleComponentTransform && maxPrecision > 16;
       if (isSigned) {
-        var out = new Int16Array(tile0.items.length * componentsCount);
+        var out = needsWideOutput ?
+          new Int32Array(tile0.items.length * componentsCount) :
+          new Int16Array(tile0.items.length * componentsCount);
       } else {
-        var out = new Uint16Array(tile0.items.length * componentsCount);
+        var out = needsWideOutput ?
+          new Uint32Array(tile0.items.length * componentsCount) :
+          new Uint16Array(tile0.items.length * componentsCount);
       }
       var result = {
         left: tile0.left,
